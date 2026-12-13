@@ -1,0 +1,146 @@
+openapi: 3.0.3
+info:
+  title: NARA — Profil sekolah dan navigasi
+  version: 1.0.0
+  description: |
+    Gunakan host sekolah tepercaya. Jangan mengirim school_id. Kirim Accept application/json,
+    Origin SPA yang diizinkan dan cookie sesi Sanctum untuk rute privat.
+    Identitas /me dan autentikasi tetap mengikuti openapi-auth.yaml.
+    Kedua endpoint privat mensyaratkan account.self untuk pengguna sesi sendiri.
+    Data izin bersifat informatif. Setiap akses objek diperiksa ulang oleh backend.
+servers:
+  - url: /api/v1
+paths:
+  /school/profile:
+    get:
+      summary: Profil sekolah aktif berdasarkan host
+      security: []
+      responses:
+        '200':
+          description: Profil publik
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/School' }
+              example:
+                data:
+                  public_id: 9652390d-2041-4ea1-bc97-66b9b3f50ba3
+                  code: SMPN46-SBY
+                  name: SMP Negeri 46 Surabaya
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /me/permissions:
+    get:
+      summary: Kode izin aktif unik pengguna sesi
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Kode diurutkan secara alfabetis. Jika daftar kosong, sembunyikan aksi berizin.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/Private' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    uniqueItems: true
+                    items: { type: string }
+              example:
+                data: [READ_OWN, SUBMIT_OWN, account.self, dashboard.view]
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /me/navigation:
+    get:
+      summary: Pohon navigasi pengguna sesi
+      description: |
+        Seluruh izin menu dan induknya harus dipenuhi oleh satu peran yang sama.
+        Hasil antarperan digabung menurut public_id. Urutan tiap tingkat mengikuti sort_order lalu code.
+        Petakan route_name dan icon melalui daftar yang dikenal di frontend.
+        Abaikan rute yang belum tersedia dan buang grup yang menjadi kosong.
+        Jangan gunakan route_name sebagai URL. Jangan simpan menu lintas sesi.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Jika data kosong, tampilkan pesan "Belum ada menu yang tersedia" dan pertahankan opsi keluar.
+          headers:
+            Cache-Control: { $ref: '#/components/headers/Private' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Menu' }
+              examples:
+                minimal:
+                  value:
+                    data:
+                      - public_id: 50f5c55b-c622-4f62-8038-11f8dff9594c
+                        code: HOME
+                        label: Dashboard
+                        icon: LayoutDashboard
+                        route_name: dashboard
+                        sort_order: 10
+                        children: []
+                kosong:
+                  value: { data: [] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: nara_session }
+  headers:
+    Private:
+      schema: { type: string, example: 'private, no-store' }
+  responses:
+    Unauthorized:
+      description: Sesi tidak valid. Hapus navigasi lokal dan arahkan ke login.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Host atau hak akses ditolak. Sembunyikan menu dan tampilkan pesan akses ditolak.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            message: Akses ditolak.
+            errors: {}
+            request_id: 47358f80-1178-45ba-9e03-b8b5f57d9437
+  schemas:
+    Error:
+      type: object
+      required: [message, errors, request_id]
+      properties:
+        message: { type: string }
+        errors: { type: object }
+        request_id: { type: string, format: uuid }
+    School:
+      type: object
+      additionalProperties: false
+      required: [public_id, code, name]
+      properties:
+        public_id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+    Menu:
+      type: object
+      additionalProperties: false
+      required: [public_id, code, label, icon, route_name, sort_order, children]
+      properties:
+        public_id: { type: string, format: uuid }
+        code: { type: string }
+        label: { type: string }
+        icon: { type: string }
+        route_name: { type: string, nullable: true }
+        sort_order: { type: integer }
+        children:
+          type: array
+          items: { $ref: '#/components/schemas/Menu' }

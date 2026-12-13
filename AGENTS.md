@@ -1,0 +1,2 @@
+# Laravel
+Ikuti PSR-12, PHP bertipe, Form Request, Policy dan API Resource. Controller tipis, transaksi di service. Jangan jalankan migrasi bawaan pada NARA. Pakai nama schema eksplisit, public_id di URL dan DTO dengan daftar field yang diizinkan. Periksa kepemilikan dan penugasan selain role. Jangan mengandalkan RLS untuk otorisasi dalam sekolah. Gunakan konfigurasi host lokal 127.0.0.1 untuk pilot. Jangan izinkan klien memilih tenant. Uji pada PostgreSQL terisolasi tanpa RefreshDatabase yang menghapus baseline. Jalankan php artisan test dan Pint.
