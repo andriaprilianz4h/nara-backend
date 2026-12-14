@@ -14,11 +14,11 @@ final class ResolveSchoolContext
 
     public function handle(Request $request, Closure $next, string $mode = 'public'): Response
     {
-        if ($mode !== 'public' && ! $request->isMethod('GET')) {
+        if (! in_array($mode, ['public', 'anonymous'], true) && ! $request->isMethod('GET')) {
             abort_unless(in_array($request->header('Origin'), config('cors.allowed_origins'), true) && EnsureFrontendRequestsAreStateful::fromFrontend($request), 419);
         }
-        abort_unless($mode !== 'session' || $request->cookies->has(config('session.cookie')), 401);
+        abort_unless(! in_array($mode, ['session', 'audited'], true) || $request->cookies->has(config('session.cookie')), 401);
 
-        return $this->transaction->run($request->attributes->getInt('pilot_school'), fn () => $next($request), write: in_array($mode, ['login', 'password', 'recovery'], true));
+        return $this->transaction->run($request->attributes->getInt('pilot_school'), fn () => $next($request), write: in_array($mode, ['login', 'password', 'recovery', 'audited', 'anonymous'], true));
     }
 }

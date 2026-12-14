@@ -2,21 +2,23 @@
 
 namespace App\Domains\Identity\Actions;
 
+use App\Domains\Audit\AuditEvent;
+use App\Domains\Audit\AuditWriter;
 use App\Domains\Identity\AuthenticatedUserResource;
 use App\Domains\Identity\Identity;
 use App\Domains\Identity\Requests\LoginRequest;
 use App\Domains\Identity\Services\LoginHistoryService;
 use App\Domains\Identity\Services\Passwords;
+use App\Domains\Identity\WebSession;
 use App\Domains\Tenancy\SchoolContext;
 use App\Http\ApiError;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 
 final class LoginAction
 {
-    public function __construct(private SchoolContext $context, private LoginHistoryService $history, private Passwords $passwords) {}
+    public function __construct(private SchoolContext $context, private LoginHistoryService $history, private Passwords $passwords, private AuditWriter $audit) {}
 
     public function __invoke(LoginRequest $request): AuthenticatedUserResource|JsonResponse
     {
@@ -47,8 +49,9 @@ final class LoginAction
         $identity = Identity::fromUser($user);
         RateLimiter::clear($account);
         RateLimiter::decrement($ip);
-        $guard = Auth::guard('web');
+        $guard = WebSession::guard();
         $guard->login($user, false);
+        $this->audit->record(AuditEvent::Login);
         $request->session()->regenerate(true);
         $request->session()->put('password_hash_web', $guard->hashPasswordForCookie($user->getAuthPassword()));
 

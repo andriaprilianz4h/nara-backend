@@ -23,8 +23,6 @@ final class AuthenticationTest extends DevelopmentDatabaseTestCase
 {
     use RecoveryScenarios;
 
-    private const PASS = '  frasa uji sintetis  ';
-
     private array $cookies = [];
 
     private string $name;

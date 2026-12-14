@@ -2,6 +2,8 @@
 
 namespace App\Domains\Identity\Services;
 
+use App\Domains\Audit\AuditEvent;
+use App\Domains\Audit\AuditWriter;
 use App\Domains\Identity\Models\Activation;
 use App\Domains\Identity\Models\PasswordReset;
 use App\Domains\Identity\ResetMail;
@@ -19,7 +21,7 @@ use function Illuminate\Support\defer;
 
 final class RecoveryService
 {
-    public function __construct(private SchoolContext $context) {}
+    public function __construct(private SchoolContext $context, private AuditWriter $audit) {}
 
     private function accounts(string $state): Builder
     {
@@ -50,6 +52,8 @@ final class RecoveryService
     {
         $user = $this->accounts('PENDING_ACTIVATION')->where('public_id', $uuid)->first();
         abort_unless($user, 403);
+
+        $this->audit->record(AuditEvent::ActivationIssued);
 
         return $this->issue($user, Activation::class);
     }
@@ -96,5 +100,6 @@ final class RecoveryService
         $user->state = 'ACTIVE';
         $user->saveOrFail();
         $this->revokeResets($user);
+        $this->audit->verifiedRecovery($user, $activation);
     }
 }

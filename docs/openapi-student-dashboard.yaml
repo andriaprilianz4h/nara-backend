@@ -1,0 +1,91 @@
+openapi: 3.0.3
+info:
+  title: Dashboard siswa NARA
+  version: 1.0.0
+servers:
+  - url: /api/v1
+paths:
+  /dashboards/student:
+    get:
+      operationId: studentDashboard
+      summary: Profil dan jumlah aktivitas siswa dari sesi aktif
+      description: |
+        Gunakan GET tanpa body atau parameter ID. Kirim Accept application/json,
+        cookie Sanctum dan Origin atau Referer SPA tepercaya. Sekolah berasal dari host.
+        Peran STUDENT aktif harus memiliki dashboard.view dan READ_OWN sekaligus.
+        Saat semua angka nol, tampilkan profil dan pesan "Belum ada aktivitas".
+        Jangan menyimpan respons lintas sesi. Saat terjadi galat, hapus data kartu
+        dan tampilkan pesan yang sesuai. Jangan mengganti galat dengan angka nol.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Hanya profil aktif pemilik sesi dan jumlah aktivitas aktifnya.
+          headers:
+            Cache-Control:
+              schema: { type: string, example: 'private, no-store' }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [profile, confidential_reports, stories, pending_consultations]
+                    properties:
+                      profile:
+                        type: object
+                        additionalProperties: false
+                        required: [public_id, full_name]
+                        properties:
+                          public_id: { type: string, format: uuid, description: UUID profil siswa }
+                          full_name: { type: string }
+                      confidential_reports:
+                        type: integer
+                        minimum: 0
+                        description: Laporan CONFIDENTIAL aktif dengan relasi identitas aktif. Laporan anonim dikecualikan.
+                      stories:
+                        type: integer
+                        minimum: 0
+                        description: Jumlah cerita aktif tanpa isi atau balasan.
+                      pending_consultations:
+                        type: integer
+                        minimum: 0
+                        description: Konsultasi aktif berstatus REQUESTED tanpa topik atau catatan.
+              example:
+                data:
+                  profile:
+                    public_id: 1398e95a-84a5-444f-89ae-7cf1335f022d
+                    full_name: Siswa Uji
+                  confidential_reports: 0
+                  stories: 2
+                  pending_consultations: 1
+        '401':
+          description: Sesi tidak berlaku. Arahkan ke login.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: Akses ditolak atau profil siswa aktif tidak tersedia. Sembunyikan kartu.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '5XX':
+          description: Layanan terganggu. Tawarkan tindakan coba lagi.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: nara_session }
+  schemas:
+    Error:
+      type: object
+      required: [message, errors, request_id]
+      properties:
+        message: { type: string }
+        errors: { type: object }
+        request_id: { type: string, format: uuid }

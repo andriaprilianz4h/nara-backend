@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use App\Domains\Audit\AuditRow;
 use App\Domains\Tenancy\SchoolTransaction;
 use App\Models\LoginHistory;
 use Illuminate\Support\Facades\DB;
@@ -39,10 +40,17 @@ abstract class DevelopmentDatabaseTestCase extends TestCase
         });
         $db->statement("SET LOCAL lock_timeout = '2s'");
         $db->statement('SET LOCAL ROLE nara_app');
-        foreach (['school.school_m', 'school.student_m', 'auth.user_m', 'auth.role_m', 'auth.user_role_k', 'auth.login_history_t', 'auth.activation_t', 'auth.password_reset_t', 'auth.role_permission_k', 'auth.permission_m', 'auth.menu_m', 'auth.role_menu_k', 'auth.menu_permission_k', 'auth.user_role_history_t', 'school.employee_m', 'counseling.consultation_t', 'case_management.case_t', 'case_management.case_officer_k'] as $table) {
+        foreach (['school.school_m', 'school.student_m', 'auth.user_m', 'auth.role_m', 'auth.user_role_k', 'auth.login_history_t', 'auth.activation_t', 'auth.password_reset_t', 'auth.role_permission_k', 'auth.permission_m', 'auth.menu_m', 'auth.role_menu_k', 'auth.menu_permission_k', 'auth.user_role_history_t', 'school.employee_m', 'counseling.consultation_t', 'case_management.case_t', 'case_management.case_officer_k', 'audit.activity_t', 'audit.change_t', 'audit.sensitive_access_t'] as $table) {
             $this->assertTrue($db->scalar('select row_security_active(?::regclass)', [$table]));
         }
         // ID eksplisit menghindari nextval yang tidak ikut di-rollback PostgreSQL.
+        $auditId = -random_int(1000000000, 2000000000);
+        AuditRow::creating(static function ($row) use (&$auditId): void {
+            $key = match ($row->getTable()) {
+                'audit.activity_t' => 'activity_id','audit.change_t' => 'change_id','audit.sensitive_access_t' => 'sensitive_access_id'
+            };
+            $row->{$key} = $auditId++;
+        });
         $historyId = -random_int(1000000000, 2000000000);
         LoginHistory::creating(static function (LoginHistory $history) use (&$historyId): void {
             $history->login_history_id = $historyId++;

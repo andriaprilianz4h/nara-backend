@@ -15,6 +15,8 @@ use Illuminate\Validation\ValidationException;
 
 trait RecoveryScenarios
 {
+    private const PASS = '  frasa uji sintetis  ';
+
     private function prepareRecovery(): void
     {
         Mail::fake();

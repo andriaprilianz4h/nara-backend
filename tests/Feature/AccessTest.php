@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Domains\Access\RoleAssignment;
 use App\Domains\Access\RoleChanges;
 use App\Domains\Access\RoleHistory;
+use App\Domains\Identity\WebSession;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
@@ -43,7 +44,7 @@ final class AccessTest extends DevelopmentDatabaseTestCase
     {
         Auth::forgetGuards();
         Auth::shouldUse('web');
-        $guard = Auth::guard('web');
+        $guard = WebSession::guard();
         $this->withSession(['password_hash_web' => $guard->hashPasswordForCookie('disabled'), $guard->getName() => $this->id]);
         session()->save();
 
@@ -141,7 +142,7 @@ final class AccessTest extends DevelopmentDatabaseTestCase
         $this->db(function () {
             $actor = User::findOrFail($this->id);
             $target = User::findOrFail($this->id - 1);
-            Auth::guard('web')->setUser($actor);
+            WebSession::guard()->setUser($actor);
             $changes = app(RoleChanges::class);
             try {
                 $changes->change($target->public_id, 'STUDENT', true);

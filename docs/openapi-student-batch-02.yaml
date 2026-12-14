@@ -1,0 +1,313 @@
+openapi: 3.0.3
+info:
+  title: 'NARA ? Pengiriman dan riwayat laporan'
+  version: 1.0.0
+servers:
+  -
+    url: 'http://127.0.0.1:8000/api/v1'
+paths:
+  /anonymous/reports:
+    post:
+      summary: 'Kirim laporan anonim'
+      security: {  }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Submission'
+            example:
+              category: OTHER
+              reporter_type: SELF
+              narrative: 'Cerita sintetis untuk pengujian.'
+              urgent: false
+              conflict: false
+      responses:
+        201:
+          description: 'Laporan tersimpan'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - report_no
+                      - key
+                    properties:
+                      report_no:
+                        type: string
+                      key:
+                        type: string
+                        description: 'Kunci hanya dikirim sekali'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: 'private, no-store'
+        403:
+          description: 'Host atau hak akses ditolak'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        422:
+          description: 'Input tidak valid atau referensi tidak aktif di sekolah ini'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        429:
+          description: 'Tunggu sebelum mencoba kembali'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+        503:
+          description: 'Pengiriman belum tersedia'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /reports:
+    post:
+      summary: 'Kirim laporan rahasia milik siswa aktif'
+      security:
+        -
+          session: {  }
+      parameters:
+        -
+          name: Origin
+          in: header
+          required: true
+          schema:
+            type: string
+        -
+          name: X-XSRF-TOKEN
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Submission'
+            example:
+              category: OTHER
+              reporter_type: SELF
+              narrative: 'Cerita sintetis untuk pengujian.'
+              urgent: false
+              conflict: false
+      responses:
+        201:
+          description: 'Laporan tersimpan'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - report_no
+                      - status
+                    properties:
+                      report_no:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                          - SUBMITTED
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: 'private, no-store'
+        401:
+          description: 'Sesi tidak berlaku'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        403:
+          description: 'Host atau hak akses ditolak'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        419:
+          description: 'Perbarui CSRF'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        422:
+          description: 'Input tidak valid atau referensi tidak aktif di sekolah ini'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        429:
+          description: 'Tunggu sebelum mencoba kembali'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+        503:
+          description: 'Pengiriman belum tersedia'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /me/reports:
+    get:
+      summary: 'Riwayat pribadi, urutan terbaru, 25 laporan per halaman'
+      security:
+        -
+          session: {  }
+      parameters:
+        -
+          in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+      responses:
+        200:
+          description: 'Halaman kosong berisi data berupa array kosong'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - report_no
+                        - status
+                        - created_at
+                      properties:
+                        report_no:
+                          type: string
+                        status:
+                          type: string
+                        created_at:
+                          type: string
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: 'private, no-store'
+        401:
+          description: 'Sesi tidak berlaku'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        403:
+          description: 'Host atau hak akses ditolak'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        422:
+          description: 'Input tidak valid atau referensi tidak aktif di sekolah ini'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: nara_session
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+        - message
+        - errors
+        - request_id
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+        request_id:
+          type: string
+          format: uuid
+    Submission:
+      type: object
+      required:
+        - category
+        - reporter_type
+        - narrative
+      properties:
+        category:
+          type: string
+          maxLength: 64
+        reporter_type:
+          type: string
+          maxLength: 64
+        location:
+          type: string
+          nullable: true
+          maxLength: 64
+        narrative:
+          type: string
+          maxLength: 10000
+        urgent:
+          type: boolean
+          default: false
+        conflict:
+          type: boolean
+          default: false
+        parties:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - kind
+              - details
+            properties:
+              kind:
+                type: string
+                enum:
+                  - AFFECTED
+                  - REPORTED
+                  - WITNESS
+                  - OTHER
+              details:
+                type: string
+                maxLength: 1000

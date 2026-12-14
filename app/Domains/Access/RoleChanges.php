@@ -2,6 +2,8 @@
 
 namespace App\Domains\Access;
 
+use App\Domains\Audit\AuditEvent;
+use App\Domains\Audit\AuditWriter;
 use App\Domains\Tenancy\SchoolContext;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -11,13 +13,16 @@ use Illuminate\Support\Str;
 
 final class RoleChanges
 {
-    public function __construct(private SchoolContext $context) {}
+    public function __construct(private SchoolContext $context, private AuditWriter $audit) {}
 
     /** Hanya di dalam transaksi tenant. Delegasi ditolak sampai ada kebijakan resmi. */
     public function change(string $targetUuid, string $roleCode, bool $grant): void
     {
         $actor = Auth::guard('web')->user();
-        abort_unless($actor instanceof User && DB::transactionLevel() > 0 && Str::isUuid($targetUuid), 403);
+        if (! $actor instanceof User) {
+            abort(403);
+        }
+        abort_unless(DB::transactionLevel() > 0 && Str::isUuid($targetUuid), 403);
         $school = $this->context->school()->getKey();
         abort_unless($actor->can('view', $actor) && $actor->mfa_secret_enc === null, 403);
         DB::transaction(function () use ($actor, $school, $targetUuid, $roleCode, $grant): void {
@@ -33,6 +38,7 @@ final class RoleChanges
             }
             $assignment->is_active = $grant;
             $assignment->saveOrFail();
+            $this->audit->record(AuditEvent::RoleChanged);
             RoleHistory::create($key + ['actor_id' => $actor->getKey(), 'action' => $grant ? 'GRANT' : 'REVOKE', 'reason' => $grant ? 'Penugasan peran' : 'Pencabutan penugasan']);
         });
     }

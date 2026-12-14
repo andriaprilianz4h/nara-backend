@@ -1,0 +1,149 @@
+openapi: 3.0.3
+info:
+  title: 'NARA Student Batch 01'
+  version: 1.0.0
+servers:
+  -
+    url: /api/v1
+paths:
+  /reports/references:
+    get:
+      summary: 'Pilihan aktif sesuai sekolah dari host. Tanpa body.'
+      security: {  }
+      responses:
+        200:
+          description: 'Grup tanpa pilihan berisi daftar kosong'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - categories
+                      - reporter_types
+                      - incident_locations
+                      - unknown
+                    properties:
+                      categories:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Option'
+                      reporter_types:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Option'
+                      incident_locations:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Option'
+                      unknown:
+                        type: object
+                        additionalProperties:
+                          type: object
+                          additionalProperties: false
+                          required:
+                            - code
+                            - label
+                          properties:
+                            code:
+                              type: string
+                              nullable: true
+                            label:
+                              type: string
+        403:
+          description: 'Akses atau host ditolak'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /audit/events:
+    get:
+      summary: 'Daftar audit terbatas. Tanpa body.'
+      description: 'Memerlukan izin audit.read dan view audit.events_v. Pada V1 akses baca ditolak.'
+      security:
+        -
+          session: {  }
+      responses:
+        200:
+          description: 'Kontrak setelah view disetujui'
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - public_id
+                        - event_code
+                        - created_at
+                      properties:
+                        public_id:
+                          type: string
+                          format: uuid
+                        event_code:
+                          type: string
+                        created_at:
+                          type: string
+                    maxItems: 50
+        401:
+          description: 'Sesi tidak valid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        403:
+          description: 'Akses atau host ditolak'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: nara_session
+  schemas:
+    Option:
+      type: object
+      additionalProperties: false
+      required:
+        - public_id
+        - code
+        - label
+      properties:
+        public_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        label:
+          type: string
+    Error:
+      type: object
+      additionalProperties: false
+      required:
+        - message
+        - errors
+        - request_id
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+        request_id:
+          type: string
+          format: uuid

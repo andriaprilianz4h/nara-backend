@@ -11,6 +11,16 @@ final class AccessPolicy
 {
     public function __construct(private RoleAccess $access) {}
 
+    public function audit(User $actor): bool
+    {
+        return $this->allows($actor, 'audit.read');
+    }
+
+    public function schoolProfileUpdate(User $actor): bool
+    {
+        return $this->allows($actor, 'MANAGE_CONFIG', ['SUPER_ADMIN', 'SCHOOL_ADMIN']);
+    }
+
     public function account(User $actor, User $target): bool
     {
         return $actor->can('view', $target) && $this->allows($actor, 'account.self');
@@ -34,6 +44,12 @@ final class AccessPolicy
     public function configuration(User $actor): bool
     {
         return $this->allows($actor, 'MANAGE_CONFIG', ['SUPER_ADMIN']);
+    }
+
+    public function rolesDelegate(User $actor, User $target, ?string $roleCode = null, bool $grant = false): bool
+    {
+        // Delegasi peran memerlukan persetujuan kebijakan resmi. Sementara ditolak untuk semua aktor.
+        return false;
     }
 
     public function report(User $actor, string $uuid): bool

@@ -2,10 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Domains\Identity\WebSession;
 use App\Domains\Tenancy\SchoolContext;
 use App\Domains\Tenancy\SchoolTransaction;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -40,7 +40,7 @@ final class PostgresTest extends DevelopmentDatabaseTestCase
 
     private function me(int $id): TestResponse
     {
-        $this->withSession(['password_hash_web' => Auth::guard('web')->hashPasswordForCookie('disabled'), Auth::guard('web')->getName() => $id]);
+        $this->withSession(['password_hash_web' => WebSession::guard()->hashPasswordForCookie('disabled'), WebSession::guard()->getName() => $id]);
         session()->save();
 
         return $this->withCookie('nara_session', session()->getId())->withHeader('Origin', 'http://127.0.0.1:3000')->get('/api/v1/me?school_id=2');

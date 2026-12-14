@@ -31,8 +31,9 @@ final class SchoolTransaction
                 abort_unless($active, 403);
                 $response = $this->context->within($active, $action);
                 // Pipeline Laravel dapat mengubah exception menjadi respons di dalam transaksi.
-                if ($response instanceof Response && ($response->exception ?? null)) {
-                    throw $response->exception;
+                $exception = $response instanceof Response ? (get_object_vars($response)['exception'] ?? null) : null;
+                if ($exception instanceof \Throwable) {
+                    throw $exception;
                 }
 
                 // RELEASE SAVEPOINT mempertahankan SET LOCAL hingga transaksi luar selesai.

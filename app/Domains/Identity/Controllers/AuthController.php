@@ -2,6 +2,8 @@
 
 namespace App\Domains\Identity\Controllers;
 
+use App\Domains\Audit\AuditEvent;
+use App\Domains\Audit\AuditWriter;
 use App\Domains\Identity\Actions\ChangePasswordAction;
 use App\Domains\Identity\Actions\LoginAction;
 use App\Domains\Identity\Actions\LogoutAction;
@@ -18,8 +20,9 @@ final class AuthController
         return $action($request);
     }
 
-    public function logout(Request $request, LogoutAction $action): JsonResponse
+    public function logout(Request $request, LogoutAction $action, AuditWriter $audit): JsonResponse
     {
+        $audit->record(AuditEvent::Logout);
         $action($request);
 
         return response()->json(['message' => 'Berhasil keluar.']);
