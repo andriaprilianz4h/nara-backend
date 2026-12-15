@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Tests\DevelopmentDatabaseTestCase;
 
 final class ReportSubmissionTest extends DevelopmentDatabaseTestCase
@@ -129,7 +130,7 @@ final class ReportSubmissionTest extends DevelopmentDatabaseTestCase
             $this->assertSame($a, DB::table('reporting.report_identity_t')->where('report_id', $id)->value('student_id'));
         });
         $row = $this->getJson(self::HISTORY)->assertOk()->json('data.0');
-        $this->assertSame(['report_no', 'status', 'created_at'], array_keys($row));
+        $this->assertSame(['public_id', 'report_no', 'status', 'created_at'], array_keys($row));
         $this->assertSame($data['report_no'], $row['report_no']);
         $this->sessionFor($b);
         $this->getJson(self::HISTORY.'?student_id='.$a)->assertExactJson(['data' => []]);
@@ -183,5 +184,44 @@ final class ReportSubmissionTest extends DevelopmentDatabaseTestCase
         }
         $this->postJson(self::ANON, $this->body)->assertTooManyRequests()->assertHeader('Retry-After');
         $this->assertSame([], $this->audit);
+    }
+
+    public function test_anonymous_tracking_has_uniform_errors_and_public_timeline_only(): void
+    {
+        $this->ready();
+        $receipt = $this->postJson(self::ANON, $this->body)->assertCreated()->json('data');
+        $this->db(function () use ($receipt) {
+            $id = DB::table('reporting.report_t')->where('report_no', $receipt['report_no'])->value('report_id');
+            DB::table('reporting.report_status_history_t')->where('report_id', $id)->update(['public_message' => 'Sedang ditinjau']);
+        });
+        $path = '/api/v1/anonymous/track';
+        $valid = ['report_no' => $receipt['report_no'], 'key' => $receipt['key']];
+        $response = $this->postJson($path, $valid)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $response->assertJsonPath('data.status', 'SUBMITTED')->assertJsonPath('data.timeline.0.message', 'Sedang ditinjau');
+        $this->assertSame(['report_no', 'status', 'timeline'], array_keys($response->json('data')));
+        $wrongNumber = $this->postJson($path, ['report_no' => str_repeat('A', 32), 'key' => $receipt['key']])->assertNotFound();
+        $wrongKey = $this->postJson($path, ['report_no' => $receipt['report_no'], 'key' => str_repeat('a', 64)])->assertNotFound();
+        $this->assertSame($wrongNumber->json('message'), $wrongKey->json('message'));
+        $this->assertSame([], $this->audit);
+        $this->postJson($path, $valid)->assertOk();
+        $this->postJson($path, $valid)->assertOk();
+        $this->postJson($path, $valid)->assertTooManyRequests()->assertHeader('Retry-After');
+    }
+
+    public function test_confidential_detail_requires_owner_and_never_returns_internal_data(): void
+    {
+        $this->ready();
+        $owner = $this->account();
+        $other = $this->account();
+        $this->sessionFor($owner);
+        $receipt = $this->postJson(self::PRIVATE, $this->body)->assertCreated()->json('data');
+        $publicId = $this->db(fn () => DB::table('reporting.report_t')->where('report_no', $receipt['report_no'])->value('public_id'));
+        $path = '/api/v1/me/reports/'.$publicId;
+        $response = $this->getJson($path)->assertOk()->assertJsonPath('data.status', 'SUBMITTED');
+        $this->assertSame(['report_no', 'status', 'timeline'], array_keys($response->json('data')));
+        $this->assertSame('OWN_REPORT_DETAIL_VIEWED', end($this->audit)['event_code']);
+        $this->sessionFor($other);
+        $this->getJson($path)->assertNotFound();
+        $this->getJson('/api/v1/me/reports/'.Str::uuid())->assertNotFound();
     }
 }

@@ -210,10 +210,14 @@ paths:
                       type: object
                       additionalProperties: false
                       required:
+                        - public_id
                         - report_no
                         - status
                         - created_at
                       properties:
+                        public_id:
+                          type: string
+                          format: uuid
                         report_no:
                           type: string
                         status:

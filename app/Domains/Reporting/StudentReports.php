@@ -24,6 +24,6 @@ final class StudentReports
             ->join('master.report_status_m as s', 's.report_status_id', '=', 'r.report_status_id')->whereColumn('s.school_id', 'r.school_id')
             ->where('i.school_id', $this->context->school()->getKey())->where('i.student_id', $student)->where('i.is_active', true)->where('r.is_active', true)
             ->where('i.mode', 'CONFIDENTIAL')->where('r.mode', 'CONFIDENTIAL')->orderByDesc('r.created_at')->orderByDesc('r.report_id')
-            ->forPage($page, 25)->get(['r.report_no', 's.code as status', 'r.created_at'])->all();
+            ->forPage($page, 25)->get(['r.public_id', 'r.report_no', 's.code as status', 'r.created_at'])->all();
     }
 }

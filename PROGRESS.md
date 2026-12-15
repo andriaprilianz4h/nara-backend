@@ -1,5 +1,27 @@
 # Progres Backend NARA
 
+## BE-NARA-020 · Pelacakan laporan · 15 Desember 2026
+
+- POST /api/v1/anonymous/track memverifikasi hash kunci dengan batas lima percobaan per menit. GET /api/v1/me/reports/{id} memakai identitas siswa sesi dan public_id UUID. Kedua jalur hanya mengembalikan status dan timeline publik.
+- [Kontrak dan contoh Hoppscotch](docs/report-tracking.md). Audit baca detail akun menyimpan kode peristiwa saja. Kunci tidak disimpan di URL atau audit.
+- Validasi akhir lulus: 9 tes pelaporan dengan 388 asersi, suite lengkap 68 tes dengan 2.569 asersi, Composer validate, Pint, dan parsing OpenAPI YAML. Tes memakai data sintetis dalam transaksi rollback.
+- Pengiriman laporan baru tetap menunggu BE-NARA-023 dan BE-NARA-039. Task berikutnya mengikuti dependensi tersebut.
+
+## Verifikasi BE-NARA-017 · 15 Desember 2026
+
+- Selesai dan terverifikasi pada implementasi yang sudah ada: rute anonim tanpa sesi, narasi terenkripsi, nomor dan kunci acak, hash kunci, detail laporan dalam transaksi sekolah dengan RLS, serta tanpa identitas akun. Kegagalan simpan kunci membatalkan laporan.
+- Tes khusus lulus 7 tes dengan 296 asersi; suite backend lulus 66 tes dengan 2.477 asersi. `composer validate --no-check-publish` dan `vendor/bin/pint --test` lulus. Pengujian memakai data sintetis dan transaksi rollback pada PostgreSQL development lokal.
+- Kendala: pengiriman operasional tetap ditolak 503 oleh `ClosedReportRouting` sampai BE-NARA-023 dan BE-NARA-039 menyediakan aturan penerima, cadangan, serta persetujuan sekolah. Jalur berhasil diverifikasi dengan pengganti routing khusus tes; integrasi routing nyata belum diuji.
+- Task berikutnya: selesaikan routing aman dan konfigurasi sekolah, lalu verifikasi integrasi end-to-end sebelum mengaktifkan pengiriman.
+
+## BE-NARA-028 · Cerita siswa · 15 Desember 2026
+
+- Endpoint topik, pembuatan cerita, riwayat sendiri, dan detail cerita tersedia. Isi terenkripsi dan detail hanya untuk pemilik atau BK terpilih berizin. Cerita tidak membuat laporan atau jurnal. [Kontrak API](docs/student-stories.md).
+- Pemilihan konselor berdasarkan penugasan kelas aktif dan peran COUNSELOR, dengan pengecualian wali kelas aktif yang sama. Tanpa konselor yang memenuhi syarat, pengiriman ditolak 503 dan frontend dapat menampilkan jalur bantuan privat.
+- Tiga tes cerita lulus dengan 108 asersi, termasuk pembuatan dengan konselor sintetis, enkripsi, dan isolasi pemilik. Seluruh data tes dibungkus transaksi rollback. Suite lengkap lulus 66 tes dengan 2.477 asersi. Composer validate dan Pint lulus.
+- Kendala: BE-NARA-013 belum tersedia sehingga penugasan dikelola dari baseline database. Definisi konflik pribadi selain peran wali kelas belum tersedia. Kesiapan operasional menunggu aturan konflik dan penugasan resmi.
+- Task berikutnya: BE-NARA-013 dan keputusan aturan konflik, lalu verifikasi integrasi frontend.
+
 ## Student Batch 02 dan diagnostik backend · 15 Desember 2026
 
 - BE-NARA-017 dan BE-NARA-018 selesai. Jalur anonim dan rahasia menolak pengiriman dengan 503 sampai BE-NARA-023 dan BE-NARA-039 menyediakan routing dan konfigurasi sekolah. Skenario pengiriman berhasil memakai pengganti routing khusus tes.

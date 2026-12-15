@@ -1,0 +1,132 @@
+openapi: 3.0.3
+info:
+  title: NARA Report Tracking
+  version: 1.0.0
+servers:
+  - url: http://127.0.0.1:8000/api/v1
+paths:
+  /anonymous/track:
+    post:
+      summary: Lacak laporan anonim
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [report_no, key]
+              properties:
+                report_no:
+                  type: string
+                  pattern: '^[A-F0-9]{32}$'
+                key:
+                  type: string
+                  pattern: '^[a-f0-9]{64}$'
+      responses:
+        '200':
+          description: Status dan pesan publik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tracking'
+        '404':
+          description: Nomor atau kunci tidak cocok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Bentuk input tidak valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Batas percobaan
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+  /me/reports/{id}:
+    get:
+      summary: Lihat status laporan rahasia milik siswa
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Status dan pesan publik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tracking'
+        '401':
+          description: Sesi diperlukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Izin siswa tidak tersedia
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Laporan tidak ditemukan atau bukan milik siswa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: nara_session
+  schemas:
+    Tracking:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [report_no, status, timeline]
+          properties:
+            report_no:
+              type: string
+            status:
+              type: string
+            timeline:
+              type: array
+              items:
+                type: object
+                required: [status, message, created_at]
+                properties:
+                  status:
+                    type: string
+                  message:
+                    type: string
+                    nullable: true
+                  created_at:
+                    type: string
+                    format: date-time
+    Error:
+      type: object
+      required: [message, errors, request_id]
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+        request_id:
+          type: string
+          format: uuid

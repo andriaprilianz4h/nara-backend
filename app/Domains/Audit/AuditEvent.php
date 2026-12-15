@@ -4,8 +4,11 @@ namespace App\Domains\Audit;
 
 enum AuditEvent: string
 {
+    case StoryCreated = 'STORY_CREATED';
+    case StoryViewed = 'STORY_VIEWED';
     case ConfidentialSubmission = 'CONFIDENTIAL_REPORT_SUBMITTED';
     case OwnReportHistory = 'OWN_REPORT_HISTORY_VIEWED';
+    case OwnReportDetail = 'OWN_REPORT_DETAIL_VIEWED';
     case Login = 'LOGIN_SUCCEEDED';
     case Logout = 'LOGOUT';
     case RoleChanged = 'ROLE_CHANGED';
@@ -19,7 +22,7 @@ enum AuditEvent: string
     {
         return match ($this) {
             self::Login,self::Logout => 'audit.activity_t',
-            self::StudentDashboard,self::OwnReportHistory => 'audit.sensitive_access_t',
+            self::StudentDashboard,self::OwnReportHistory,self::OwnReportDetail,self::StoryViewed => 'audit.sensitive_access_t',
             default => 'audit.change_t',
         };
     }
@@ -29,7 +32,8 @@ enum AuditEvent: string
         return match ($this) {
             self::Login,self::Logout => 'SESSION',
             self::StudentDashboard => 'STUDENT_DASHBOARD',
-            self::OwnReportHistory,self::ConfidentialSubmission => 'CONFIDENTIAL_REPORT',
+            self::OwnReportHistory,self::OwnReportDetail,self::ConfidentialSubmission => 'CONFIDENTIAL_REPORT',
+            self::StoryCreated,self::StoryViewed => 'STORY',
             self::RoleChanged => 'ROLE_ASSIGNMENT',
             default => 'ACCOUNT',
         };

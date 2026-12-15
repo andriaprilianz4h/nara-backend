@@ -3,12 +3,15 @@
 use App\Domains\Access\AccessController;
 use App\Domains\Access\Controllers\UserController;
 use App\Domains\Audit\AuditController;
+use App\Domains\Counseling\CounselingTopicController;
+use App\Domains\Counseling\StoryController;
 use App\Domains\Dashboard\StudentDashboardController;
 use App\Domains\Identity\Controllers\AuthController;
 use App\Domains\Identity\Controllers\RecoveryController;
 use App\Domains\Identity\MeController;
 use App\Domains\Reporting\AnonymousReportController;
 use App\Domains\Reporting\ReferenceController;
+use App\Domains\Reporting\ReportTrackingController;
 use App\Domains\Reporting\StudentReportController;
 use App\Domains\School\ProfileController;
 use App\Http\Middleware\ActiveSession;
@@ -19,6 +22,7 @@ use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 Route::get('health', fn () => response()->json(['data' => ['status' => 'ok']]));
 Route::get('reports/references', ReferenceController::class)->middleware(ResolveSchoolContext::class);
 Route::get('school/profile', ProfileController::class)->middleware(ResolveSchoolContext::class);
+Route::get('counseling/topics', CounselingTopicController::class)->middleware(ResolveSchoolContext::class);
 Route::patch('school/profile', [ProfileController::class, 'update'])->middleware([ResolveSchoolContext::class.':session', EnsureFrontendRequestsAreStateful::class, 'auth:sanctum', ActiveSession::class]);
 Route::post('auth/login', [AuthController::class, 'login'])->middleware([ResolveSchoolContext::class.':login', EnsureFrontendRequestsAreStateful::class]);
 Route::middleware([ResolveSchoolContext::class.':session', EnsureFrontendRequestsAreStateful::class, 'auth:sanctum', ActiveSession::class])->group(function (): void {
@@ -34,7 +38,11 @@ Route::middleware([ResolveSchoolContext::class.':session', EnsureFrontendRequest
 });
 Route::middleware([ResolveSchoolContext::class.':audited', EnsureFrontendRequestsAreStateful::class, 'auth:sanctum', ActiveSession::class])->group(function (): void {
     Route::post('reports', [StudentReportController::class, 'submit'])->middleware('throttle:report-submissions')->name('reports.confidential');
+    Route::post('stories', [StoryController::class, 'create'])->middleware('throttle:report-submissions')->name('stories.create');
+    Route::get('me/stories', [StoryController::class, 'history']);
+    Route::get('stories/{id}', [StoryController::class, 'show'])->whereUuid('id');
     Route::get('me/reports', [StudentReportController::class, 'history']);
+    Route::get('me/reports/{id}', [ReportTrackingController::class, 'own'])->whereUuid('id');
     Route::get('dashboards/student', StudentDashboardController::class);
     Route::post('auth/logout', [AuthController::class, 'logout']);
 });
@@ -48,3 +56,5 @@ Route::middleware([ResolveSchoolContext::class.':recovery', EnsureFrontendReques
 });
 Route::post('anonymous/reports', AnonymousReportController::class)
     ->middleware([ResolveSchoolContext::class.':anonymous', 'throttle:report-submissions'])->name('reports.anonymous');
+Route::post('anonymous/track', [ReportTrackingController::class, 'anonymous'])
+    ->middleware([ResolveSchoolContext::class.':anonymous', 'throttle:report-tracking'])->name('reports.track');

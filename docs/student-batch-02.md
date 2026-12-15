@@ -6,7 +6,7 @@ Impor [OpenAPI Batch 02](openapi-student-batch-02.yaml) di Hoppscotch. Gunakan b
 |---|---|---|
 | POST /anonymous/reports | Publik melalui host sekolah, tanpa sesi | 201, data.report_no dan data.key |
 | POST /reports | Sesi Sanctum, profil siswa aktif dan STUDENT dengan SUBMIT_OWN | 201, data.report_no dan data.status SUBMITTED |
-| GET /me/reports?page=1 | Sesi Sanctum, profil siswa aktif dan STUDENT dengan READ_OWN | 200, data berupa daftar report_no, status, created_at |
+| GET /me/reports?page=1 | Sesi Sanctum, profil siswa aktif dan STUDENT dengan READ_OWN | 200, data berupa daftar public_id, report_no, status, created_at |
 
 ## Contoh Hoppscotch
 

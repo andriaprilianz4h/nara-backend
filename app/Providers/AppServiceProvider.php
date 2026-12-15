@@ -53,6 +53,11 @@ class AppServiceProvider extends ServiceProvider
 
             return Limit::perMinute(5)->by($key);
         });
+        RateLimiter::for('report-tracking', static function (Request $request) {
+            $key = hash_hmac('sha256', implode('|', [$request->attributes->getInt('pilot_school'), $request->ip()]), config('app.key'));
+
+            return Limit::perMinute(5)->by($key);
+        });
         RateLimiter::for('recovery', static function (Request $request) {
             $key = hash_hmac('sha256', json_encode([$request->attributes->getInt('pilot_school'), $request->route()->getName(), $request->ip()]), config('app.key'));
 
