@@ -1,6 +1,6 @@
 <?php
 
-$origins = in_array(env('APP_ENV'), ['local', 'testing'], true) ? ['http://localhost:3000', 'http://127.0.0.1:3000'] : [];
+$origins = in_array(env('APP_ENV'), ['local', 'testing'], true) ? ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://192.168.1.8:3000'] : [];
 $origin = env('SPA_ORIGIN');
 if ($origin && ! str_contains($origin, '*')) {
     $origins[] = $origin;

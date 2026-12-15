@@ -90,3 +90,9 @@
   (PostgresTest gagal pra-existing, tidak terkait perubahan ini)
 
 Status 40 dokumen task pada catatan awal belum diaudit menyeluruh.
+
+## Akses frontend LAN lokal · 15 Desember 2026
+
+- Konfigurasi `local` dan `testing` menerima host sekolah `192.168.1.8`, origin SPA `http://192.168.1.8:3000`, dan domain Sanctum stateful `192.168.1.8:3000`. Lingkungan selain local dan testing tetap memakai konfigurasi sebelumnya.
+- Verifikasi aktual melalui proxy Nuxt LAN menunjukkan health 200, profil sekolah 200, dan CSRF 204. Login dengan akun sintetis yang tidak ada menghasilkan 401 setelah melewati pemeriksaan host. Login dengan akun nyata belum diuji.
+- Pemeriksaan sintaks tiga berkas konfigurasi dan Pint lulus. Tes database tidak dijalankan karena perubahan hanya pada allowlist lokal dan pengujian tulis memerlukan isolasi PostgreSQL. Jika alamat LAN berubah, perbarui tiga entri konfigurasi tersebut. Task berikutnya kembali mengikuti prioritas backend.
