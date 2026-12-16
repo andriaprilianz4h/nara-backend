@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Domains\Identity\Console\CreateAdmin;
 use App\Domains\Reporting\ClosedReportRouting;
+use App\Domains\Reporting\DatabaseReportRouting;
 use App\Domains\Reporting\ReportRouting;
 use App\Domains\Tenancy\SchoolContext;
 use App\Http\Middleware\ResolveSchoolContext;
@@ -22,7 +23,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(SchoolContext::class);
-        $this->app->bind(ReportRouting::class, ClosedReportRouting::class);
+        $this->app->bind(ReportRouting::class, fn ($app) => config('reporting.routing.enabled')
+            ? $app->make(DatabaseReportRouting::class)
+            : $app->make(ClosedReportRouting::class));
     }
 
     public function boot(): void

@@ -1,5 +1,28 @@
 # Progres Backend NARA
 
+## Perbaikan sintaks ActivateDummyUsers · 16 Desember 2026
+
+- Baris kosong sebelum `<?php` dihapus agar deklarasi namespace valid. Fixture routing disesuaikan untuk key `reporting_active` yang sudah ada, selalu dalam transaksi rollback. Pemeriksaan sintaks, Pint, dan 80 tes (3.024 asersi) lulus; command aktivasi akun dummy tidak dijalankan. Task berikutnya tetap mengikuti dependensi routing dan persetujuan UAT yang tercatat di bawah.
+
+## Administrasi routing pelaporan · 16 Desember 2026
+
+- BE-NARA-013 (administrasi tim/anggota terkait routing), BE-NARA-023 (administrasi aturan), dan BE-NARA-039 (readiness serta penonaktifan) tersedia pada API. Routing assignment yang sudah ada tetap dipakai; audit perubahan append-only. Tes sintetis memakai rollback transaksi.
+- Aktivasi masih **BLOCKED**: DDL V1 tidak mempunyai bukti persetujuan resmi, SOP, atau uji privasi; tidak ada tenant UAT terisolasi. Status publik tetap fail-closed dan flag sekolah pilot tidak diubah. Detail di `docs/report-routing-administration.md`.
+- Berikutnya: keputusan skema/persetujuan BE-NARA-039, penyelesaian triase BE-NARA-022 dan verifikasi jalur eksternal konflik BE-NARA-023, lalu UAT terisolasi dan integrasi FE-NARA-034.
+
+## Routing pelaporan development · 16 Desember 2026
+
+- `DatabaseReportRouting` memilih aturan dan petugas dari database untuk NORMAL, URGENT, CONFLICT, URGENT_CONFLICT dan fallback. Binding tetap `ClosedReportRouting` ketika flag `REPORT_ROUTING_ENABLED` false. Konfigurasi sekolah `reporting_active` dan aturan cadangan wajib tersedia sebelum jalur database menerima laporan.
+- Enam tes routing dengan fixture sintetis dalam rollback lulus dengan 237 asersi, termasuk receipt, tracking, hash kunci, enkripsi, assignment, konflik, fallback, penolakan tanpa cadangan, dan kegagalan assignment. Suite lengkap lulus 74 tes dengan 2.806 asersi. Pint, Composer validate, route list, dan pemeriksaan RLS 76/76 lulus. [Kontrak dan dependensi](docs/report-routing-development.md).
+- UAT manual dan aktivasi sekolah pilot masih **BLOCKED** karena tidak ada tenant UAT terisolasi, aturan routing sekolah, tim independen, dan persetujuan SOP. Selanjutnya BE-NARA-013, BE-NARA-022, BE-NARA-023, BE-NARA-039.
+
+## Pemeriksaan pengiriman anonim · 16 Desember 2026
+
+- Status pengiriman nyata **BLOCKED**. `ReportRouting` masih terikat ke `ClosedReportRouting` yang mengembalikan HTTP 503 sebelum INSERT. Dalam pemeriksaan read-only sekolah 1 terdapat 0 aturan routing aktif dan 0 tim independen aktif. Satu tim aktif memiliki lima anggota aktif, tetapi belum ada aturan yang menetapkan tim tersebut untuk laporan normal, urgent, atau conflict.
+- Master aktif tersedia: 11 kategori, 5 tipe pelapor, 13 status, dan 4 prioritas. Effective role `nara_app` memiliki akses yang diperiksa pada tabel pelaporan terkait dan RLS aktif. Tidak ada fixture permanen dibuat.
+- Tes pelaporan 9 lulus dengan 388 asersi. Suite penuh 68 lulus dengan 2.569 asersi melalui transaksi rollback. `nara:check-database` lulus dengan RLS 76/76. Pint global gagal pada format `config/reporting.php` yang telah ada dan tidak diubah dalam pemeriksaan ini.
+- Berikutnya BE-NARA-013, BE-NARA-022, BE-NARA-023, dan BE-NARA-039 harus menyediakan penugasan, aturan routing normal dan urgent, jalur independen untuk conflict, konfigurasi sekolah, serta persetujuan SOP sebelum pengiriman diaktifkan.
+
 ## BE-NARA-020 · Pelacakan laporan · 15 Desember 2026
 
 - POST /api/v1/anonymous/track memverifikasi hash kunci dengan batas lima percobaan per menit. GET /api/v1/me/reports/{id} memakai identitas siswa sesi dan public_id UUID. Kedua jalur hanya mengembalikan status dan timeline publik.

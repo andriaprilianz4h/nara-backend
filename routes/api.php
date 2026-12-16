@@ -12,6 +12,7 @@ use App\Domains\Identity\MeController;
 use App\Domains\Reporting\AnonymousReportController;
 use App\Domains\Reporting\ReferenceController;
 use App\Domains\Reporting\ReportTrackingController;
+use App\Domains\Reporting\RoutingAdministrationController;
 use App\Domains\Reporting\StudentReportController;
 use App\Domains\School\ProfileController;
 use App\Http\Middleware\ActiveSession;
@@ -21,6 +22,7 @@ use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
 Route::get('health', fn () => response()->json(['data' => ['status' => 'ok']]));
 Route::get('reports/references', ReferenceController::class)->middleware(ResolveSchoolContext::class);
+Route::get('reporting/readiness', [RoutingAdministrationController::class, 'publicReadiness'])->middleware(ResolveSchoolContext::class);
 Route::get('school/profile', ProfileController::class)->middleware(ResolveSchoolContext::class);
 Route::get('counseling/topics', CounselingTopicController::class)->middleware(ResolveSchoolContext::class);
 Route::patch('school/profile', [ProfileController::class, 'update'])->middleware([ResolveSchoolContext::class.':session', EnsureFrontendRequestsAreStateful::class, 'auth:sanctum', ActiveSession::class]);
@@ -33,6 +35,13 @@ Route::middleware([ResolveSchoolContext::class.':session', EnsureFrontendRequest
     Route::get('users', [UserController::class, 'index']);
     Route::get('users/{id}', [UserController::class, 'show'])->whereUuid('id');
     Route::get('users/{id}/roles', [UserController::class, 'roles'])->whereUuid('id');
+    Route::get('teams', [RoutingAdministrationController::class, 'teams']);
+    Route::get('teams/{id}', [RoutingAdministrationController::class, 'showTeam'])->whereUuid('id');
+    Route::get('teams/{id}/members', [RoutingAdministrationController::class, 'members'])->whereUuid('id');
+    Route::get('routing-rules', [RoutingAdministrationController::class, 'rules']);
+    Route::get('routing-rules/{id}', [RoutingAdministrationController::class, 'showRule'])->whereUuid('id');
+    Route::get('reporting/readiness/detail', [RoutingAdministrationController::class, 'readiness']);
+    Route::get('settings', [RoutingAdministrationController::class, 'settings']);
     Route::put('users/{id}/roles', [UserController::class, 'updateRoles'])->whereUuid('id');
     Route::patch('users/{id}/state', [UserController::class, 'state'])->whereUuid('id');
 });
@@ -45,6 +54,13 @@ Route::middleware([ResolveSchoolContext::class.':audited', EnsureFrontendRequest
     Route::get('me/reports/{id}', [ReportTrackingController::class, 'own'])->whereUuid('id');
     Route::get('dashboards/student', StudentDashboardController::class);
     Route::post('auth/logout', [AuthController::class, 'logout']);
+    Route::post('teams', [RoutingAdministrationController::class, 'createTeam']);
+    Route::patch('teams/{id}', [RoutingAdministrationController::class, 'updateTeam'])->whereUuid('id');
+    Route::post('teams/{id}/members', [RoutingAdministrationController::class, 'createMember'])->whereUuid('id');
+    Route::patch('teams/{id}/members/{member}', [RoutingAdministrationController::class, 'updateMember'])->whereUuid(['id', 'member']);
+    Route::post('routing-rules', [RoutingAdministrationController::class, 'createRule']);
+    Route::patch('routing-rules/{id}', [RoutingAdministrationController::class, 'updateRule'])->whereUuid('id');
+    Route::patch('settings', [RoutingAdministrationController::class, 'updateSettings']);
 });
 Route::put('auth/password', [AuthController::class, 'password'])->middleware([ResolveSchoolContext::class.':password', EnsureFrontendRequestsAreStateful::class, 'auth:sanctum', ActiveSession::class]);
 

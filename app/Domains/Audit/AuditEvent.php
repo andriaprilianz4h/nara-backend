@@ -17,6 +17,9 @@ enum AuditEvent: string
     case Activated = 'ACCOUNT_ACTIVATED';
     case PasswordReset = 'PASSWORD_RESET';
     case StudentDashboard = 'STUDENT_DASHBOARD_VIEWED';
+    case HandlingTeamChanged = 'HANDLING_TEAM_CHANGED';
+    case RoutingRuleChanged = 'ROUTING_RULE_CHANGED';
+    case ReportingDisabled = 'REPORTING_DISABLED';
 
     public function table(): string
     {
@@ -35,6 +38,9 @@ enum AuditEvent: string
             self::OwnReportHistory,self::OwnReportDetail,self::ConfidentialSubmission => 'CONFIDENTIAL_REPORT',
             self::StoryCreated,self::StoryViewed => 'STORY',
             self::RoleChanged => 'ROLE_ASSIGNMENT',
+            self::HandlingTeamChanged => 'HANDLING_TEAM',
+            self::RoutingRuleChanged => 'REPORT_ROUTING',
+            self::ReportingDisabled => 'REPORTING_CONFIGURATION',
             default => 'ACCOUNT',
         };
     }

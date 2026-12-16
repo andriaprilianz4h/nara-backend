@@ -1,7 +1,9 @@
-
 <?php
 
 return [
+    'routing' => [
+        'enabled' => env('REPORT_ROUTING_ENABLED', false),
+    ],
 
     'attachments' => [
 
