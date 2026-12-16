@@ -23,6 +23,38 @@ final class StoryService
         $school = $this->context->school()->getKey();
         $student = $this->students->student($actor);
         $topic = $this->topics->resolve($input['topic']);
+        $counselor = $this->eligibleCounselor($actor, $student);
+        abort_unless($counselor !== null, 503, 'Konselor belum tersedia. Hubungi sekolah melalui jalur bantuan.');
+
+        $publicId = (string) Str::uuid();
+        DB::table('counseling.story_t')->insert([
+            'school_id' => $school, 'public_id' => $publicId, 'student_id' => $student,
+            'counseling_topic_id' => $topic, 'employee_id' => $counselor,
+            'body_enc' => Crypt::encryptString($input['body']),
+        ]);
+
+        return ['public_id' => $publicId, 'topic' => $input['topic'], 'created_at' => now()->toIso8601String()];
+    }
+
+    public function readiness(User $actor): array
+    {
+        abort_unless($actor->can('submitReport', User::class), 403);
+        $student = $this->students->student($actor);
+        $topicsReady = DB::table('master.counseling_topic_m')
+            ->where('school_id', $this->context->school()->getKey())
+            ->where('is_active', true)->exists();
+        $recipientReady = $this->eligibleCounselor($actor, $student) !== null;
+
+        return [
+            'recipient_ready' => $recipientReady,
+            'topics_ready' => $topicsReady,
+            'can_submit' => $recipientReady && $topicsReady,
+        ];
+    }
+
+    private function eligibleCounselor(User $actor, int $student): ?int
+    {
+        $school = $this->context->school()->getKey();
         $today = now()->toDateString();
         $counselor = DB::table('school.student_class_k as sc')
             ->join('school.counselor_k as c', function ($join) {
@@ -55,16 +87,8 @@ final class StoryService
                     ->where(fn ($q) => $q->whereNull('h.ends_on')->orWhere('h.ends_on', '>=', $today));
             })
             ->orderBy('c.counselor_id')->value('c.employee_id');
-        abort_unless($counselor !== null, 503, 'Konselor belum tersedia. Hubungi sekolah melalui jalur bantuan.');
 
-        $publicId = (string) Str::uuid();
-        DB::table('counseling.story_t')->insert([
-            'school_id' => $school, 'public_id' => $publicId, 'student_id' => $student,
-            'counseling_topic_id' => $topic, 'employee_id' => $counselor,
-            'body_enc' => Crypt::encryptString($input['body']),
-        ]);
-
-        return ['public_id' => $publicId, 'topic' => $input['topic'], 'created_at' => now()->toIso8601String()];
+        return $counselor === null ? null : (int) $counselor;
     }
 
     public function history(User $actor, int $page): array

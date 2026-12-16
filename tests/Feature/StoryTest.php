@@ -61,6 +61,10 @@ final class StoryTest extends DevelopmentDatabaseTestCase
         [$owner] = $this->student();
         $this->sessionFor($owner);
         $topic = $this->db(fn () => DB::table('master.counseling_topic_m')->where('is_active', true)->value('code'));
+        $this->get('/api/v1/stories/readiness')->assertOk()
+            ->assertJsonPath('data.recipient_ready', false)
+            ->assertJsonPath('data.topics_ready', true)
+            ->assertJsonPath('data.can_submit', false);
         $this->postJson('/api/v1/stories', ['topic' => $topic, 'body' => 'Cerita sintetis', 'school_id' => 2])->assertUnprocessable();
         $this->postJson('/api/v1/stories', ['topic' => $topic, 'body' => 'Cerita sintetis'])->assertStatus(503);
         $this->assertSame(0, $this->db(fn () => DB::table('counseling.story_t')->where('student_id', DB::table('school.student_m')->where('user_id', $owner)->value('student_id'))->count()));
@@ -89,6 +93,11 @@ final class StoryTest extends DevelopmentDatabaseTestCase
         });
         $this->sessionFor($owner);
         $topic = $this->db(fn () => DB::table('master.counseling_topic_m')->where('is_active', true)->value('code'));
+        $this->get('/api/v1/stories/readiness')->assertOk()
+            ->assertJsonPath('data.recipient_ready', true)
+            ->assertJsonPath('data.topics_ready', true)
+            ->assertJsonPath('data.can_submit', true)
+            ->assertJsonMissingPath('data.recipient');
         $response = $this->postJson('/api/v1/stories', ['topic' => $topic, 'body' => 'Cerita sintetis']);
         $response->assertCreated()->assertJsonPath('data.topic', $topic);
         $id = $response->json('data.public_id');

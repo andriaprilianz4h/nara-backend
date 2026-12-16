@@ -6,6 +6,8 @@ enum AuditEvent: string
 {
     case StoryCreated = 'STORY_CREATED';
     case StoryViewed = 'STORY_VIEWED';
+    case ConsultationRequested = 'CONSULTATION_REQUESTED';
+    case ConsultationCancelled = 'CONSULTATION_CANCELLED';
     case ConfidentialSubmission = 'CONFIDENTIAL_REPORT_SUBMITTED';
     case OwnReportHistory = 'OWN_REPORT_HISTORY_VIEWED';
     case OwnReportDetail = 'OWN_REPORT_DETAIL_VIEWED';
@@ -37,6 +39,7 @@ enum AuditEvent: string
             self::StudentDashboard => 'STUDENT_DASHBOARD',
             self::OwnReportHistory,self::OwnReportDetail,self::ConfidentialSubmission => 'CONFIDENTIAL_REPORT',
             self::StoryCreated,self::StoryViewed => 'STORY',
+            self::ConsultationRequested,self::ConsultationCancelled => 'CONSULTATION',
             self::RoleChanged => 'ROLE_ASSIGNMENT',
             self::HandlingTeamChanged => 'HANDLING_TEAM',
             self::RoutingRuleChanged => 'REPORT_ROUTING',

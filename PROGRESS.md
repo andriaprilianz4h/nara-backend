@@ -1,5 +1,19 @@
 # Progres Backend NARA
 
+## BE-NARA-033/034 · API baca publik Ruang Belajar · 16 Desember 2026
+
+- Selesai untuk akses baca publik: `GET /api/v1/education/categories`, `GET /api/v1/education` (filter kategori, pencarian judul, pagination 12 item), `GET /api/v1/education/{id}`, dan `GET /api/v1/faq`. Query dibatasi tenant, kategori aktif, konten aktif yang telah terbit, dan FAQ aktif. Respons hanya memakai field publik; `employee_id`, `object_key`, path storage, dan media yang belum aman tidak dikirim. Tes `PublicEducationTest` lulus 2/2 (89 asersi), termasuk draft, terbit mendatang, kategori nonaktif, field filtering, FAQ arsip, dan isolasi FAQ sekolah.
+- Kesiapan data development dibaca tanpa perubahan: enam kategori aktif (`BULLYING`, `PREVENTION`, `CYBERBULLYING`, `MENTAL_HEALTH`, `FRIENDSHIP`, `REPORTING`), 30 materi telah terbit, 15 FAQ aktif, nol media `CLEAN`. Tidak ada delivery media edukasi atau pipeline scan yang tersedia; endpoint file tidak dibuka. Administrasi konten dan FAQ serta review penerbitan sekolah masih menjadi tahap berikutnya.
+- Route inspection, pemeriksaan sintaks, Pint file terkait dan `composer validate` lulus; Composer menampilkan peringatan kepemilikan Git, manifest valid. Pemeriksaan database dan tes backend penuh untuk perubahan ini **belum dijalankan ulang** karena terminal Windows gagal membuat proses (`CreateProcessWithLogonW failed: 1909`). Tes backend penuh sebelumnya pada task Konsultasi mencatat 75 lulus dan 6 gagal pada ekspektasi routing laporan yang sudah aktif.
+- Berikutnya: verifikasi full backend suite dan database saat terminal pulih, siapkan kebijakan dan layanan media terpisah sebelum video/infografis diaktifkan, lalu lanjutkan administrasi BE-NARA-033/034 sesuai izin dan review sekolah.
+
+## BE-NARA-030 · Pengajuan Konsultasi BK · 16 Desember 2026
+
+- Endpoint siswa ditambahkan: `POST /api/v1/consultations`, `GET /api/v1/me/consultations`, dan `POST /api/v1/consultations/{id}/cancel`. Master topik existing dipakai. Pengajuan membutuhkan sesi, izin STUDENT `SUBMIT_OWN`, profil siswa aktif, topik aktif, waktu mendatang, dan BK aktif pada kelas siswa. Status awal `REQUESTED` bukan jadwal; pembatalan hanya untuk permintaan milik siswa berstatus `REQUESTED`. Perubahan konsultasi dan riwayat dilakukan atomik, tanpa assignment otomatis. Respons siswa hanya berisi topik, waktu, dan status publik.
+- Tes `ConsultationTest` sintetis rollback lulus (1 tes, 49 asersi): validasi, BK tidak tersedia, pembuatan, riwayat, kepemilikan antar siswa, pembatalan, dan histori. Route inspection, pemeriksaan database (RLS 76/76), dan Pint pada file berubah lulus. `composer validate` menyatakan manifest valid dengan peringatan kepemilikan Git.
+- Tes backend penuh: 75 lulus, 6 gagal pada tes routing laporan lama yang mengharapkan pelaporan tertutup, sementara konfigurasi routing development saat ini aktif. Kegagalan itu tidak berada pada endpoint konsultasi. Tidak ada perubahan DDL atau migrasi.
+- Berikutnya: uji UAT tenant terisolasi bersama frontend, lalu BE-NARA-031 untuk jadwal yang benar-benar dikonfirmasi dan BE-NARA-032 untuk tindak lanjut sesuai izin. Status UAT **belum diverifikasi**.
+
 ## Perbaikan sintaks ActivateDummyUsers · 16 Desember 2026
 
 - Baris kosong sebelum `<?php` dihapus agar deklarasi namespace valid. Fixture routing disesuaikan untuk key `reporting_active` yang sudah ada, selalu dalam transaksi rollback. Pemeriksaan sintaks, Pint, dan 80 tes (3.024 asersi) lulus; command aktivasi akun dummy tidak dijalankan. Task berikutnya tetap mengikuti dependensi routing dan persetujuan UAT yang tercatat di bawah.
@@ -119,3 +133,10 @@ Status 40 dokumen task pada catatan awal belum diaudit menyeluruh.
 - Konfigurasi `local` dan `testing` menerima host sekolah `192.168.1.8`, origin SPA `http://192.168.1.8:3000`, dan domain Sanctum stateful `192.168.1.8:3000`. Lingkungan selain local dan testing tetap memakai konfigurasi sebelumnya.
 - Verifikasi aktual melalui proxy Nuxt LAN menunjukkan health 200, profil sekolah 200, dan CSRF 204. Login dengan akun sintetis yang tidak ada menghasilkan 401 setelah melewati pemeriksaan host. Login dengan akun nyata belum diuji.
 - Pemeriksaan sintaks tiga berkas konfigurasi dan Pint lulus. Tes database tidak dijalankan karena perubahan hanya pada allowlist lokal dan pengujian tulis memerlukan isolasi PostgreSQL. Jika alamat LAN berubah, perbarui tiga entri konfigurasi tersebut. Task berikutnya kembali mengikuti prioritas backend.
+# Integrasi kesiapan Cerita Saya · 16 Desember 2026
+
+- **PARTIAL.** GET `/api/v1/stories/readiness` ditambahkan untuk siswa bersesi melalui `ResolveSchoolContext:session`, Sanctum, dan ActiveSession. Respons `data` berisi boolean `recipient_ready`, `topics_ready`, dan `can_submit` tanpa identitas konselor. Kesiapan memakai resolver konselor yang sama dengan POST `/api/v1/stories`; submit tetap memeriksa ulang topik, siswa aktif, dan penerima sebelum menulis `counseling.story_t`.
+- Pemeriksaan baca saja pada sekolah pilot: `dummy.bk.01` dan `dummy.bk.02` memiliki akun ACTIVE, pegawai aktif, peran serta izin konselor, dan masing-masing enam penugasan yang masih berlaku. Tidak ada provisioning yang dijalankan. Kesiapan per siswa tetap ditentukan endpoint dan penugasan kelas siswa tersebut.
+- Verifikasi lulus: `php artisan test --filter=StoryTest` 3/3 (117 assertion), `php artisan route:list --path=api/v1/stories`, dan `php artisan nara:check-database` (RLS 76/76). Pint memperbaiki format `StoryService.php`; pemeriksaan Pint sesudahnya belum berjalan karena terminal Windows gagal membuat proses (`CreateProcessWithLogonW failed: 1909`).
+- Suite backend penuh: **77 lulus, 6 gagal** pada tes routing/pelaporan di luar Story yang mengasumsikan konfigurasi pelaporan nonaktif, sedangkan routing database lokal sudah aktif. Tes Story dalam suite penuh tetap lulus. `git diff --check` dan `git status --short` belum terverifikasi karena kegagalan terminal yang sama. Berikutnya verifikasi Pint/diff dan UAT submit cerita dengan siswa sintetis dalam tenant terisolasi.
+

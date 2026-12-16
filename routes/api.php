@@ -3,9 +3,11 @@
 use App\Domains\Access\AccessController;
 use App\Domains\Access\Controllers\UserController;
 use App\Domains\Audit\AuditController;
+use App\Domains\Counseling\ConsultationController;
 use App\Domains\Counseling\CounselingTopicController;
 use App\Domains\Counseling\StoryController;
 use App\Domains\Dashboard\StudentDashboardController;
+use App\Domains\Education\PublicEducationController;
 use App\Domains\Identity\Controllers\AuthController;
 use App\Domains\Identity\Controllers\RecoveryController;
 use App\Domains\Identity\MeController;
@@ -21,6 +23,10 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
 Route::get('health', fn () => response()->json(['data' => ['status' => 'ok']]));
+Route::get('education/categories', [PublicEducationController::class, 'categories'])->middleware(ResolveSchoolContext::class);
+Route::get('education', [PublicEducationController::class, 'index'])->middleware(ResolveSchoolContext::class);
+Route::get('education/{id}', [PublicEducationController::class, 'show'])->middleware(ResolveSchoolContext::class)->whereUuid('id');
+Route::get('faq', [PublicEducationController::class, 'faqs'])->middleware(ResolveSchoolContext::class);
 Route::get('reports/references', ReferenceController::class)->middleware(ResolveSchoolContext::class);
 Route::get('reporting/readiness', [RoutingAdministrationController::class, 'publicReadiness'])->middleware(ResolveSchoolContext::class);
 Route::get('school/profile', ProfileController::class)->middleware(ResolveSchoolContext::class);
@@ -32,6 +38,7 @@ Route::middleware([ResolveSchoolContext::class.':session', EnsureFrontendRequest
     Route::get('audit/events', AuditController::class);
     Route::get('me/permissions', [AccessController::class, 'permissions']);
     Route::get('me/navigation', [AccessController::class, 'navigation']);
+    Route::get('stories/readiness', [StoryController::class, 'readiness'])->name('stories.readiness');
     Route::get('users', [UserController::class, 'index']);
     Route::get('users/{id}', [UserController::class, 'show'])->whereUuid('id');
     Route::get('users/{id}/roles', [UserController::class, 'roles'])->whereUuid('id');
@@ -48,6 +55,9 @@ Route::middleware([ResolveSchoolContext::class.':session', EnsureFrontendRequest
 Route::middleware([ResolveSchoolContext::class.':audited', EnsureFrontendRequestsAreStateful::class, 'auth:sanctum', ActiveSession::class])->group(function (): void {
     Route::post('reports', [StudentReportController::class, 'submit'])->middleware('throttle:report-submissions')->name('reports.confidential');
     Route::post('stories', [StoryController::class, 'create'])->middleware('throttle:report-submissions')->name('stories.create');
+    Route::post('consultations', [ConsultationController::class, 'create'])->middleware('throttle:report-submissions')->name('consultations.create');
+    Route::get('me/consultations', [ConsultationController::class, 'history'])->name('consultations.mine');
+    Route::post('consultations/{id}/cancel', [ConsultationController::class, 'cancel'])->middleware('throttle:report-submissions')->whereUuid('id')->name('consultations.cancel');
     Route::get('me/stories', [StoryController::class, 'history']);
     Route::get('stories/{id}', [StoryController::class, 'show'])->whereUuid('id');
     Route::get('me/reports', [StudentReportController::class, 'history']);

@@ -8,6 +8,11 @@ use Illuminate\Http\Request;
 
 final class StoryController
 {
+    public function readiness(Request $request, StoryService $stories): StoryResource
+    {
+        return new StoryResource($stories->readiness($request->user()));
+    }
+
     public function create(StoryRequest $request, StoryService $stories, AuditWriter $audit): StoryResource
     {
         $result = $stories->create($request->user(), $request->validated());
